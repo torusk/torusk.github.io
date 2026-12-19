@@ -1,0 +1,52 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../consts';
+
+const canonicalUrl = new URL('/profile/', SITE.url).toString();
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: canonicalUrl,
+  mainEntity: {
+    '@type': 'Person',
+    name: SITE.author,
+    description:
+      '国立法卒。北京・台北留学。全国通訳案内士（中国語・英語）。東京大学ブロックチェーン講座 ゴールドメダル&グループワーク優勝（R7）。',
+    url: canonicalUrl,
+  },
+};
+---
+
+<BaseLayout
+  title="運営者情報 / Profile"
+  description="Torus Lab 運営者のプロフィールとサイトについて。"
+  canonical={canonicalUrl}
+  jsonLd={jsonLd}
+>
+  <article class="article-wrap">
+    <header class="article-header">
+      <h1>運営者情報 / Profile</h1>
+    </header>
+
+    <div class="prose">
+      <h2>プロフィール</h2>
+      <ul>
+        <li>国立法卒。北京・台北留学。</li>
+        <li>全国通訳案内士（中国語と英語のダブルホルダー）</li>
+        <li>初マラソンは東京！猫ひろしさんより早くゴールしました☺️</li>
+        <li>甘いものが好き。ラジオも好き。web3やAIに興味関心があります。</li>
+        <li>東京大学ブロックチェーン講座 ゴールドメダル&amp;グループワーク優勝（R7）</li>
+      </ul>
+
+      <h2>Torus-Lab について</h2>
+      <p>
+        Torus Lab（トーラス・ラボ）は、Web3テクノロジー、資産運用、そして場所に縛られない生き方を研究・実践する個人的な研究所となる予定。<br />
+        緻密なリサーチ能力と、エンジニアとしての技術力を武器に、「個人の自由」を最大化するためのハック情報を発信します！とAIがまとめてくれました。
+      </p>
+
+      <p style="margin-top: 32px;">
+        <a href="/" class="btn" style="color: inherit; text-decoration: none;">← 記事一覧へ戻る</a>
+      </p>
+    </div>
+  </article>
+</BaseLayout>

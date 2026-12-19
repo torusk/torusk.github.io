@@ -1,0 +1,91 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE, categorySlug, formatDate } from '../../consts';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('posts'))
+    .filter((p) => !p.data.draft)
+    .sort((a, b) => b.data.pubDate.localeCompare(a.data.pubDate));
+  return posts.map((post) => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content, headings } = await render(post);
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+const canonicalUrl = new URL(`/posts/${post.id}/`, SITE.url).toString();
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: post.data.title,
+  description: post.data.description,
+  datePublished: post.data.pubDate,
+  dateModified: post.data.updatedDate || post.data.pubDate,
+  author: {
+    '@type': 'Person',
+    name: SITE.author,
+  },
+  publisher: {
+    '@type': 'Organization',
+    name: SITE.title,
+  },
+  mainEntityOfPage: canonicalUrl,
+  ...(post.data.heroImage ? { image: new URL(post.data.heroImage, SITE.url).toString() } : {}),
+  keywords: [...post.data.categories, ...post.data.tags].join(', '),
+};
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description || SITE.description}
+  ogImage={post.data.heroImage ? new URL(post.data.heroImage, SITE.url).toString() : undefined}
+  canonical={canonicalUrl}
+  jsonLd={jsonLd}
+>
+  <article class="article-wrap">
+    <header class="article-header">
+      <div class="post-meta">
+        <time datetime={post.data.pubDate}>{formatDate(post.data.pubDate)}</time>
+        {post.data.updatedDate && post.data.updatedDate !== post.data.pubDate && (
+          <span>更新: {formatDate(post.data.updatedDate)}</span>
+        )}
+        {post.data.categories.map((cat) => (
+          <a href={`/category/${categorySlug(cat)}/`} class="badge">{cat}</a>
+        ))}
+      </div>
+      <h1>{post.data.title}</h1>
+      <div class="article-tools">
+        <a href={`/posts/${post.id}.md`}>AI向けクリーン Markdown 版</a>
+        <span>·</span>
+        <a href="/llms.txt">llms.txt</a>
+      </div>
+    </header>
+
+    {post.data.heroImage && (
+      <div class="article-hero">
+        <img src={post.data.heroImage} alt={post.data.title} />
+      </div>
+    )}
+
+    {tocHeadings.length >= 2 && (
+      <nav class="toc" aria-label="目次">
+        <div class="toc-title">目次</div>
+        <ul>
+          {tocHeadings.map((h) => (
+            <li class={`depth-${h.depth}`}>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+
+    <div class="prose">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>

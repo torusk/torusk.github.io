@@ -1,0 +1,78 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatDate } from '../consts';
+
+const posts = (await getCollection('posts'))
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => b.data.pubDate.localeCompare(a.data.pubDate))
+  .map((p) => ({
+    id: p.id,
+    title: p.data.title,
+    description: p.data.description,
+    pubDate: formatDate(p.data.pubDate),
+    categories: p.data.categories,
+  }));
+---
+
+<BaseLayout title="記事検索">
+  <section style="margin-top: 28px; max-width: 780px; margin-inline: auto;">
+    <h1 style="margin: 0 0 14px; font-size: 1.5rem;">記事検索</h1>
+    <input
+      id="search-input"
+      type="search"
+      class="search-input"
+      placeholder="キーワードを入力（例: Qwen、楽天、TOEIC、中国語）..."
+      autocomplete="off"
+    />
+    <div id="search-count" class="section-meta" style="margin-bottom: 14px;">
+      全 {posts.length} 件
+    </div>
+    <div id="search-results" class="post-grid" style="grid-template-columns: 1fr;">
+      {posts.map((p) => (
+        <a
+          href={`/posts/${p.id}/`}
+          class="post-card"
+          data-search={`${p.title} ${p.description} ${p.categories.join(' ')}`.toLowerCase()}
+        >
+          <div class="post-card-body">
+            <div class="post-meta">
+              <time>{p.pubDate}</time>
+              {p.categories.map((c) => <span class="badge">{c}</span>)}
+            </div>
+            <h2 class="post-card-title">{p.title}</h2>
+            {p.description && <p class="post-card-desc">{p.description}</p>}
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <script>
+    const input = document.getElementById('search-input') as HTMLInputElement | null;
+    const count = document.getElementById('search-count');
+    const cards = Array.from(document.querySelectorAll<HTMLAnchorElement>('#search-results .post-card'));
+
+    const applyFilter = (q: string) => {
+      const terms = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let visible = 0;
+      for (const card of cards) {
+        const hay = card.dataset.search || '';
+        const match = terms.every((t) => hay.includes(t));
+        card.style.display = match ? '' : 'none';
+        if (match) visible++;
+      }
+      if (count) {
+        count.textContent = terms.length ? `${visible} 件ヒット` : `全 ${cards.length} 件`;
+      }
+    };
+
+    const params = new URLSearchParams(location.search);
+    const initial = params.get('q') || '';
+    if (input) {
+      input.value = initial;
+      if (initial) applyFilter(initial);
+      input.addEventListener('input', () => applyFilter(input.value));
+    }
+  </script>
+</BaseLayout>

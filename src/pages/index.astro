@@ -1,0 +1,135 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PopularRanking from '../components/PopularRanking.astro';
+import { SITE, POPULAR_SLUGS, categorySlug, formatDate } from '../consts';
+
+const posts = (await getCollection('posts'))
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => b.data.pubDate.localeCompare(a.data.pubDate));
+
+const categoryCounts = new Map<string, number>();
+for (const post of posts) {
+  for (const cat of post.data.categories) {
+    categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+  }
+}
+const categories = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1]);
+
+const postMap = new Map(posts.map((p) => [p.id, p]));
+const popularPosts = POPULAR_SLUGS
+  .map((slug) => postMap.get(slug))
+  .filter((p): p is NonNullable<typeof p> => Boolean(p))
+  .slice(0, 8);
+
+const latestPost = posts[0];
+const pinnedPosts = posts.filter((p) => p.data.pinned);
+const restPosts = posts.slice(1);
+---
+
+<BaseLayout isHome={true}>
+  <div class="category-bar" aria-label="カテゴリ一覧">
+    <a href="/" class="category-pill active">すべて ({posts.length})</a>
+    {categories.map(([cat, count]) => (
+      <a href={`/category/${categorySlug(cat)}/`} class="category-pill">
+        {cat} ({count})
+      </a>
+    ))}
+  </div>
+
+  <div class="two-col-layout">
+    <div class="main-col">
+      {latestPost && (
+        <section aria-label="最新記事">
+          <a href={`/posts/${latestPost.id}/`} class="featured-card">
+            <div class="featured-thumb">
+              {latestPost.data.heroImage ? (
+                <img src={latestPost.data.heroImage} alt={latestPost.data.title} />
+              ) : (
+                <div class="post-thumb-placeholder">{SITE.title}</div>
+              )}
+            </div>
+            <div class="featured-body">
+              <div class="post-meta">
+                <span class="badge badge-new">NEW</span>
+                <time datetime={latestPost.data.pubDate}>{formatDate(latestPost.data.pubDate)}</time>
+                {latestPost.data.categories.slice(0, 2).map((cat) => (
+                  <span class="badge">{cat}</span>
+                ))}
+              </div>
+              <h2 class="featured-title">{latestPost.data.title}</h2>
+              {latestPost.data.description && <p class="featured-desc">{latestPost.data.description}</p>}
+            </div>
+          </a>
+        </section>
+      )}
+
+      {pinnedPosts.length > 0 && (
+        <section class="pinned-section" aria-label="ピックアップ">
+          <div class="section-head">
+            <h2>ピックアップ</h2>
+            <span class="section-meta">{pinnedPosts.length} pinned</span>
+          </div>
+          <div class="post-list">
+            {pinnedPosts.map((post) => (
+              <a href={`/posts/${post.id}/`} class="post-row">
+                <div class="post-row-thumb">
+                  {post.data.heroImage ? (
+                    <img src={post.data.heroImage} alt={post.data.title} loading="lazy" />
+                  ) : (
+                    <div class="post-thumb-placeholder">{SITE.title}</div>
+                  )}
+                  {post.data.categories[0] && (
+                    <span class="thumb-cat">{post.data.categories[0]}</span>
+                  )}
+                </div>
+                <div class="post-row-body">
+                  <h3 class="post-row-title">{post.data.title}</h3>
+                  {post.data.description && <p class="post-row-desc">{post.data.description}</p>}
+                  <div class="post-row-meta">
+                    <time datetime={post.data.pubDate}>{formatDate(post.data.pubDate)}</time>
+                  </div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section>
+        <div class="section-head">
+          <h2>記事一覧</h2>
+          <span class="section-meta">{posts.length} posts</span>
+        </div>
+
+        <div class="post-list">
+          {restPosts.map((post) => (
+            <a href={`/posts/${post.id}/`} class="post-row">
+              <div class="post-row-thumb">
+                {post.data.heroImage ? (
+                  <img src={post.data.heroImage} alt={post.data.title} loading="lazy" />
+                ) : (
+                  <div class="post-thumb-placeholder">{SITE.title}</div>
+                )}
+                {post.data.categories[0] && (
+                  <span class="thumb-cat">{post.data.categories[0]}</span>
+                )}
+              </div>
+              <div class="post-row-body">
+                <h3 class="post-row-title">{post.data.title}</h3>
+                {post.data.description && <p class="post-row-desc">{post.data.description}</p>}
+                <div class="post-row-meta">
+                  <time datetime={post.data.pubDate}>{formatDate(post.data.pubDate)}</time>
+                </div>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+
+    <div class="side-col">
+      <PopularRanking posts={popularPosts} />
+    </div>
+  </div>
+</BaseLayout>

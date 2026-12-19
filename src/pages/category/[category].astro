@@ -1,0 +1,64 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE, categorySlug, formatDate } from '../../consts';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('posts')).filter((p) => !p.data.draft);
+  const categories = [...new Set(posts.flatMap((p) => p.data.categories))];
+  return categories.map((category) => ({
+    params: { category },
+    props: {
+      category,
+      posts: posts
+        .filter((p) => p.data.categories.includes(category))
+        .sort((a, b) => b.data.pubDate.localeCompare(a.data.pubDate)),
+      allCategories: categories,
+    },
+  }));
+}
+
+const { category, posts, allCategories } = Astro.props;
+---
+
+<BaseLayout title={category} description={`${category} の記事一覧 (${posts.length}件)`}>
+  <section style="margin-top: 28px;">
+    <div class="section-head">
+      <h1 style="margin:0; font-size:1.5rem;">{category}</h1>
+      <span class="section-meta">{posts.length} posts</span>
+    </div>
+
+    <div class="category-bar">
+      <a href="/" class="category-pill">すべて</a>
+      {allCategories.map((cat) => (
+        <a
+          href={`/category/${categorySlug(cat)}/`}
+          class={`category-pill ${cat === category ? 'active' : ''}`}
+        >
+          {cat}
+        </a>
+      ))}
+    </div>
+
+    <div class="post-grid">
+      {posts.map((post) => (
+        <a href={`/posts/${post.id}/`} class="post-card">
+          <div class="post-thumb">
+            {post.data.heroImage ? (
+              <img src={post.data.heroImage} alt={post.data.title} loading="lazy" />
+            ) : (
+              <div class="post-thumb-placeholder">{SITE.title}</div>
+            )}
+          </div>
+          <div class="post-card-body">
+            <div class="post-meta">
+              <time datetime={post.data.pubDate}>{formatDate(post.data.pubDate)}</time>
+            </div>
+            <h2 class="post-card-title">{post.data.title}</h2>
+            {post.data.description && <p class="post-card-desc">{post.data.description}</p>}
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

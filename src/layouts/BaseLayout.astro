@@ -1,0 +1,92 @@
+---
+import '../styles/global.css';
+import { SITE, categorySlug } from '../consts';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  canonical?: string;
+  jsonLd?: Record<string, unknown>;
+  isHome?: boolean;
+}
+
+const {
+  title,
+  description = SITE.description,
+  ogImage,
+  canonical,
+  jsonLd,
+  isHome = false,
+} = Astro.props;
+
+const fullTitle = title ? `${title} | ${SITE.title}` : `${SITE.title} | ${SITE.subtitle}`;
+const canonicalUrl = canonical || new URL(Astro.url.pathname, SITE.url).toString();
+const defaultJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: SITE.title,
+  description: SITE.description,
+  url: SITE.url,
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${SITE.url}/search/?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+};
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    <link rel="alternate" type="text/plain" title="LLM Index" href="/llms.txt" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:type" content="website" />
+    {ogImage && <meta property="og:image" content={ogImage} />}
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd || defaultJsonLd)} />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="/" class="brand">
+          {isHome ? (
+            <h1 class="brand-title">{SITE.title}</h1>
+          ) : (
+            <span class="brand-title">{SITE.title}</span>
+          )}
+          <span class="brand-sub">{SITE.subtitle}</span>
+        </a>
+        <nav class="site-nav" aria-label="メインナビゲーション">
+          {SITE.navCategories.map((cat) => (
+            <a href={`/category/${categorySlug(cat)}/`}>{cat}</a>
+          ))}
+          <a href="/search/" class="nav-search">検索</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div>© {new Date().getFullYear()} {SITE.title}</div>
+        <div class="footer-links">
+          <a href="/llms.txt">llms.txt (AI向け)</a>
+          <a href="/rss.xml">RSS</a>
+          <a href="/search/">記事検索</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

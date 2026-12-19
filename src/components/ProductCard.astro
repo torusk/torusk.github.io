@@ -1,0 +1,51 @@
+---
+/**
+ * Pochipp 風の手動商品カードコンポーネント。
+ * .astro / .mdx 記事内で以下のように呼び出せます:
+ * <ProductCard
+ *   title="Garmin vivoactive 5"
+ *   meta="実体験レビューあり"
+ *   image="/images/wp/example.jpg"
+ *   amazonUrl="https://amzn.to/..."
+ *   rakutenUrl="https://a.r10.to/..."
+ * />
+ */
+interface Props {
+  title: string;
+  meta?: string;
+  image?: string;
+  amazonUrl?: string;
+  rakutenUrl?: string;
+  otherUrl?: string;
+  otherLabel?: string;
+}
+
+const { title, meta, image, amazonUrl, rakutenUrl, otherUrl, otherLabel = '詳細を見る' } = Astro.props;
+---
+
+<aside class="product-card" aria-label="商品リンク">
+  <div class="product-card-img">
+    {image ? <img src={image} alt={title} loading="lazy" /> : null}
+  </div>
+  <div>
+    <p class="product-card-title">{title}</p>
+    {meta && <p class="product-card-meta">{meta}</p>}
+    <div class="product-card-btns">
+      {amazonUrl && (
+        <a href={amazonUrl} target="_blank" rel="sponsored noopener noreferrer" class="product-btn amazon">
+          Amazonで見る
+        </a>
+      )}
+      {rakutenUrl && (
+        <a href={rakutenUrl} target="_blank" rel="sponsored noopener noreferrer" class="product-btn rakuten">
+          楽天市場で見る
+        </a>
+      )}
+      {otherUrl && (
+        <a href={otherUrl} target="_blank" rel="noopener noreferrer" class="product-btn other">
+          {otherLabel}
+        </a>
+      )}
+    </div>
+  </div>
+</aside>

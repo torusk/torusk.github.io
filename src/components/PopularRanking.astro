@@ -1,0 +1,31 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { SITE } from '../consts';
+
+interface Props {
+  posts: CollectionEntry<'posts'>[];
+}
+
+const { posts } = Astro.props;
+---
+
+<aside class="ranking-widget" aria-label="人気記事ランキング">
+  <h2 class="ranking-heading"><span>人気記事</span></h2>
+  <ol class="ranking-list">
+    {posts.map((post, idx) => (
+      <li>
+        <a href={`/posts/${post.id}/`} class="ranking-item">
+          <div class="ranking-thumb">
+            <span class={`rank-badge rank-${idx + 1}`}>{idx + 1}</span>
+            {post.data.heroImage ? (
+              <img src={post.data.heroImage} alt={post.data.title} loading="lazy" />
+            ) : (
+              <div class="post-thumb-placeholder">{SITE.title}</div>
+            )}
+          </div>
+          <span class="ranking-title">{post.data.title}</span>
+        </a>
+      </li>
+    ))}
+  </ol>
+</aside>
